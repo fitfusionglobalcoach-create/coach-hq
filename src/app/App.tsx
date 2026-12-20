@@ -14,6 +14,10 @@ import { ContentPage } from '../features/content/ContentPage'
 import { AthletesPage } from '../features/athletes/AthletesPage'
 import { AthleteDetailPage } from '../features/athletes/AthleteDetailPage'
 import { AthleteFormPage } from '../features/athletes/AthleteFormPage'
+import { ProductsPage } from '../features/products/ProductsPage'
+import { FinancePage } from '../features/finance/FinancePage'
+import { Project25Page } from '../features/project25/Project25Page'
+import { FixesPage } from '../features/fixes/FixesPage'
 
 const TABS = [
   { to: '/', label: 'Hoje', icon: '◉', end: true },
@@ -81,6 +85,10 @@ export function App() {
         <Route path="/atletas/:id" element={<AthleteDetailPage />} />
         <Route path="/atletas/:id/editar" element={<AthleteFormPage />} />
         <Route path="/mais" element={<MorePage />} />
+        <Route path="/produtos" element={<ProductsPage />} />
+        <Route path="/financas" element={<FinancePage />} />
+        <Route path="/project25" element={<Project25Page />} />
+        <Route path="/correcoes" element={<FixesPage />} />
         <Route path="*" element={<TodayPage />} />
       </Routes>
       <TabBar />

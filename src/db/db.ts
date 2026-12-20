@@ -4,14 +4,20 @@ import type {
   AthleteWeek,
   ContentSlot,
   DayLog,
+  Episode,
   FtpTest,
   Hook,
   Lead,
   LeadEvent,
   MessageTemplate,
+  P25Week,
+  Product,
+  Race,
+  RevenueEntry,
   RoutineItem,
   Script,
   Setting,
+  Task,
   Testimonial,
 } from './types'
 
@@ -29,6 +35,12 @@ export class CoachDB extends Dexie {
   ftpTests!: EntityTable<FtpTest, 'id'>
   athleteWeeks!: EntityTable<AthleteWeek, 'id'>
   testimonials!: EntityTable<Testimonial, 'id'>
+  products!: EntityTable<Product, 'id'>
+  revenue!: EntityTable<RevenueEntry, 'id'>
+  races!: EntityTable<Race, 'id'>
+  episodes!: EntityTable<Episode, 'id'>
+  p25Weeks!: EntityTable<P25Week, 'weekStart'>
+  tasks!: EntityTable<Task, 'id'>
 
   constructor(name = 'coach-hq') {
     super(name)
@@ -48,6 +60,14 @@ export class CoachDB extends Dexie {
       ftpTests: 'id, athleteId, date',
       athleteWeeks: 'id, athleteId, weekStart',
       testimonials: 'id, athleteId',
+    })
+    this.version(3).stores({
+      products: 'id, order',
+      revenue: 'id, date, productId, athleteId',
+      races: 'id, date, month',
+      episodes: 'id, number',
+      p25Weeks: 'weekStart',
+      tasks: 'id, list, order',
     })
   }
 }
@@ -69,4 +89,10 @@ export const BACKUP_TABLES = [
   'ftpTests',
   'athleteWeeks',
   'testimonials',
+  'products',
+  'revenue',
+  'races',
+  'episodes',
+  'p25Weeks',
+  'tasks',
 ] as const

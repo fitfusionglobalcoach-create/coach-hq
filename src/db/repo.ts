@@ -1,3 +1,5 @@
+import type { Episode, P25Week, Product, Race, RevenueEntry, Task, TaskList } from './types'
+import { DEFAULT_MONTHLY_GOAL } from '../domain/finance'
 import type { Athlete, ContentSlot, FtpTest, Hook, Script, Testimonial, WeekCheck } from './types'
 import { buildWeekPlan } from '../domain/content'
 /** Write operations shared by screens. Each one also records history where it matters. */
@@ -174,4 +176,70 @@ export async function setWeekCheck(athleteId: string, weekStart: string, check: 
 
 export async function setSlotStatus(slot: ContentSlot, status: ContentSlot['status']) {
   await saveSlot({ ...slot, status })
+}
+
+/* ───────────── Fase 3 ───────────── */
+
+
+export async function saveProduct(p: Product) {
+  await db.products.put(p)
+}
+
+export async function saveRevenue(e: RevenueEntry) {
+  await db.revenue.put(e)
+}
+
+export async function deleteRevenue(id: string) {
+  await db.revenue.delete(id)
+}
+
+/**
+ * One entry per active athlete with a monthly value, dated the 1st of the month.
+ * Ids are deterministic, so running it twice for the same month adds nothing.
+ */
+export async function recordSubscriptions(month: string): Promise<number> {
+  const athletes = (await db.athletes.toArray()).filter((a) => a.active && a.monthly)
+  return db.transaction('rw', db.revenue, async () => {
+    let n = 0
+    for (const a of athletes) {
+      const id = `sub:${a.id}:${month}`
+      if (await db.revenue.get(id)) continue
+      await db.revenue.add({ id, date: `${month}-01`, productId: a.pack ?? 'coaching', amount: a.monthly!, athleteId: a.id, note: `Mensalidade ${a.name}` })
+      n++
+    }
+    return n
+  })
+}
+
+export async function getGoal(month: string): Promise<number> {
+  return ((await db.settings.get(`goal:${month}`))?.value as number) ?? DEFAULT_MONTHLY_GOAL
+}
+
+export async function setGoal(month: string, value: number) {
+  await db.settings.put({ key: `goal:${month}`, value })
+}
+
+export async function saveRace(r: Race) {
+  await db.races.put(r)
+}
+
+export async function saveEpisode(e: Episode) {
+  await db.episodes.put(e)
+}
+
+export async function saveP25Week(w: P25Week) {
+  await db.p25Weeks.put(w)
+}
+
+export async function toggleTask(t: Task) {
+  await db.tasks.put({ ...t, done: !t.done, doneAt: t.done ? undefined : new Date().toISOString() })
+}
+
+export async function addTask(list: TaskList, text: string, area: string) {
+  const order = await db.tasks.where('list').equals(list).count()
+  await db.tasks.add({ id: crypto.randomUUID(), list, text, area, done: false, order: order + 100 })
+}
+
+export async function deleteTask(id: string) {
+  await db.tasks.delete(id)
 }

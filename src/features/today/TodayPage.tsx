@@ -8,6 +8,9 @@ import { daysBetween, isOffTime, nowTime, parseISODate, shortDate, toISODate, we
 import { dueLeads } from '../../domain/leads'
 import { addExtraTask, bumpOutreach, removeExtraTask, setSlotStatus, setWeekCheck, toggleDone } from '../../db/repo'
 import { weekStart } from '../../domain/content'
+import { monthKey } from '../../domain/dates'
+import { revenueInMonth } from '../../domain/finance'
+import { GoalBar, useGoal } from '../finance/FinancePage'
 import { Button, Check, Field, inputClass, PageHeader, Sheet } from '../../components/ui'
 import { MessageSheet } from '../../components/MessageSheet'
 import { FollowupList } from '../leads/FollowupList'
@@ -36,6 +39,9 @@ export function TodayPage() {
   const templates = useTemplateMap()
   const slots = useLiveQuery(() => db.contentSlots.where('date').equals(day).sortBy('time'), [day], [])
   const scripts = useLiveQuery(() => db.scripts.toArray(), [], [])
+  const month = monthKey(today)
+  const goal = useGoal(month)
+  const monthRevenue = useLiveQuery(async () => revenueInMonth(await db.revenue.where('date').startsWith(month).toArray(), month), [month], 0)
   const [adding, setAdding] = useState(false)
   const [outreachOpen, setOutreachOpen] = useState(false)
 
@@ -93,6 +99,12 @@ export function TodayPage() {
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-panel-2">
           <div className="h-full bg-brand transition-all" style={{ width: `${checkable.length ? (doneCount / checkable.length) * 100 : 0}%` }} />
         </div>
+
+        {isToday && (
+          <Link to="/financas" className="mt-3 block rounded-2xl border border-line bg-panel px-3 py-2.5" aria-label="Meta do mês">
+            <GoalBar value={monthRevenue} goal={goal} compact />
+          </Link>
+        )}
 
         {off && (
           <div className="mt-4 rounded-2xl border border-brand/40 bg-brand/10 p-4">

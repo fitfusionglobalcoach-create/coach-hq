@@ -112,7 +112,7 @@ function AthleteForm({ initial }: { initial: Athlete | null }) {
         </Field>
         <div className="space-y-1 rounded-xl border border-line">
           <div className="flex items-center">
-            <Check checked={a.active} onChange={() => set('active', !a.active)} label="Ativo" />
+            <Check checked={a.active} onChange={() => setA((x) => ({ ...x, active: !x.active, endDate: x.active ? toISODate() : undefined }))} label="Ativo" />
             <span className="text-sm">Ativo</span>
           </div>
           <div className="flex items-center">

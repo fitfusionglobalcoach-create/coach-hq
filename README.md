@@ -10,7 +10,7 @@ Web app mobile-first em português de Portugal. Esta app é **separada de qualqu
 |---|---|---|
 | 1 | Hoje · CRM de leads (Kanban, lista, follow-ups D+3/7/14, conversão) · Mensagens PT/EN | ✅ |
 | 2 | Calendário de conteúdo (quotas por pilar, métricas), hooks, guiões · Atletas (checklist semanal, gráfico FTP, testemunhos com autorização) | ✅ |
-| 3 | Produtos, finanças, calculadora do funil · Project 25 · Correções pendentes | — |
+| 3 | Produtos (escada de preços, vagas) · Finanças (meta, MRR, churn, calculadora do funil) · Project 25 (provas, episódios, watts & weight) · Correções pendentes | ✅ |
 | 4 | PWA offline instalável · Sincronização Supabase + login · Deploy em `hq.antoniomateus.cc` | — |
 
 ## Correr localmente
@@ -58,6 +58,23 @@ Quando passas um lead para **A pensar**:
 - **Caso de sucesso:** "Criar Reel de resultado" só fica ativo se o atleta autorizar usar o caso em conteúdo.
 - **Testemunhos:** cada um guarda texto, link do vídeo e autorização (data e onde pode ser usado).
 
+## Finanças
+
+- A meta do mês (por omissão €10 000) aparece em Finanças e no topo de *Hoje*.
+- **"+ Mensalidades"** regista uma entrada por atleta ativo com valor/mês. Se carregares outra vez no mesmo mês, não duplica.
+- **MRR** é a soma das mensalidades dos atletas ativos.
+- **Churn** = atletas que saíram no mês ÷ atletas ativos no início do mês. Quando desligas "Ativo" num atleta, a data de saída fica registada.
+- **Calculadora:** visitas ao perfil × toque no link % × lead % × fecho % × preço médio dá os clientes novos e o MRR a mais.
+  - O % de toque → lead começa em 10%, que é uma estimativa.
+  - A secção "o que preciso" mostra o total da combinação e quantos atletas faltam para a meta. O exemplo do briefing (60 × €95 + 30 × €39 + 1 × €990 + 15 × €69) dá €8 895: faltam 12 atletas para €10k.
+
+## Project 25
+
+- **Provas 2027** com contagem decrescente. As que só têm mês aparecem como "a confirmar".
+- **Checklist de lançamento** para 1 jan.
+- **Episódios** passam por ideia → gravação → edição → publicado, com data de publicação e views.
+- **Registo semanal** (peso, FTP, horas, km) gera o texto do post "watts & weight" em inglês, com a diferença para a semana anterior e a contagem até à próxima prova.
+
 ## Estrutura
 
 ```
@@ -66,7 +83,7 @@ src/
   db/           types (modelo de dados), Dexie, seed, backup, repo (escritas)
   domain/       lógica pura e testada: datas, leads/follow-ups/conversão, templates
   components/   UI base (botões ≥44px, sheets, chips), toast, MessageSheet
-  features/     today, leads, messages, content, athletes, more
+  features/     today, leads, messages, content, athletes, products, finance, project25, fixes, more
   integrations/ WhatsApp / Instagram links (TrainingPeaks, Strava, Google Calendar: fases seguintes)
 tests/          Vitest
 ```

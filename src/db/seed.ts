@@ -2,7 +2,7 @@
  * Seed data from the real state of the business on 20 Dec 2026.
  * Only facts given by António are filled in; unknown numbers stay empty.
  */
-import type { Athlete, Hook, Lead, MessageTemplate, Pillar, RoutineItem, Script } from './types'
+import type { Athlete, Episode, Hook, Lead, MessageTemplate, Pillar, Product, Race, RoutineItem, Script, Task } from './types'
 import { changeStage, newLead } from '../domain/leads'
 import type { CoachDB } from './db'
 
@@ -335,7 +335,7 @@ const scriptList: Omit<Script, 'id' | 'order'>[] = [
 
 export const seedScripts: Script[] = scriptList.map((s, i) => ({ ...s, note: [s.note, MIC].filter(Boolean).join(' '), id: `s-${i + 1}`, order: i }))
 
-export const SEED_VERSION = 2
+export const SEED_VERSION = 3
 
 async function seedV2(db: CoachDB) {
   await db.transaction('rw', [db.hooks, db.scripts, db.routineItems, db.athletes], async () => {
@@ -352,5 +352,69 @@ export async function runSeeds(db: CoachDB): Promise<void> {
   await seedIfEmpty(db)
   const v = ((await db.settings.get('seedVersion'))?.value as number) ?? 1
   if (v < 2) await seedV2(db)
+  if (v < 3) await seedV3(db)
   await db.settings.put({ key: 'seedVersion', value: SEED_VERSION })
+}
+
+/* ───────────── Fase 3 ───────────── */
+
+export const seedProducts: Product[] = [
+  { id: 'essential', pack: 'essential', name: 'Essential', kind: 'subscricao', price: 59, unit: '/mês', description: 'Plano em blocos de 4 semanas, zonas, review a cada 2 semanas, WhatsApp 48h.' },
+  { id: 'coaching', pack: 'coaching', name: '1:1 Coaching', kind: 'subscricao', price: 89, unit: '/mês', description: 'Plano semanal em watts, review semanal, plano de força, call mensal, WhatsApp direto.' },
+  { id: 'season_pro', pack: 'season_pro', name: 'Season Pro', kind: 'subscricao', price: 149, unit: '/mês', description: 'Tudo + call semanal, nutrição, estratégia de prova, pedaladas juntos em Lisboa.' },
+  { id: 'marmotte_ready', pack: 'marmotte_ready', name: 'Marmotte Ready', kind: 'unico', price: 990, unit: '', spots: 5, description: '16 semanas Season Pro + 1 dia a pedalar comigo + estratégia de prova.' },
+  { id: 'plano_pronto', pack: 'plano_pronto', name: 'Plano Gran Fondo 12 semanas', kind: 'unico', price: 39, unit: '', description: 'PDF / TrainingPeaks. Para principiantes — não usa o meu tempo.' },
+  { id: 'grupo', pack: 'grupo', name: 'Winter to Marmotte (grupo)', kind: 'unico', price: 149, unit: '/pessoa', description: 'Programa de grupo de 12 semanas, por turmas.' },
+  { id: 'guided_ride', pack: 'guided_ride', name: 'Guided ride Lisboa', kind: 'unico', price: 69, unit: '/pessoa', description: 'Algés → Cascais → Algés, ~40 km, privado. Listar em plataformas de experiências.' },
+  { id: 'camp', name: 'Camp Serra da Estrela (3 dias)', kind: 'unico', price: 390, unit: '/pessoa', description: 'Camp de verão — só se compensar.' },
+  { id: 'parcerias', name: 'Parcerias / afiliados', kind: 'afiliado', unit: '', description: 'TeamD (founding ambassador), Tom Veraart (desconto), Noah Alfrink (20% do 1.º mês por atleta).' },
+  { id: 'app', name: 'App para atletas', kind: 'futuro', unit: '', description: 'A minha app para atletas, e depois para outros treinadores.' },
+].map((p, i) => ({ ...p, order: i }) as Product)
+
+export const seedRaces: Race[] = [
+  { id: 'r-epic', name: 'Epic Gran Canaria', date: '2027-02-12', month: '2027-02', place: 'Gran Canaria', note: '' },
+  { id: 'r-strade', name: 'Strade Bianche (Gran Fondo)', date: '2027-03-07', month: '2027-03', place: 'Siena', note: '' },
+  { id: 'r-eurobec', name: 'Eurobec Granfondo', date: '2027-04-11', month: '2027-04', place: '', note: '' },
+  { id: 'r-sierra', name: 'Sierra Nevada Límite', month: '2027-05', place: 'Granada', note: 'Confirmar data.' },
+  { id: 'r-mediotejo', name: 'Granfondo Médio Tejo', month: '2027-05', place: 'Portugal', note: 'Confirmar data.' },
+  { id: 'r-geres', name: 'Gerês Granfondo', month: '2027-06', place: 'Gerês', note: 'Confirmar data.' },
+  { id: 'r-marmotte', name: 'La Marmotte', date: '2027-06-27', month: '2027-06', place: 'Alpes', target: true, note: 'Prova-alvo. Data a confirmar (27 jun ou julho).' },
+]
+
+export const seedEpisodes: Episode[] = [
+  { id: 'ep-1', number: 1, title: 'Project 25 — Episódio 1', stage: 'edicao', publishDate: '2027-01-01', notes: 'Pronto. Publicar a 1 jan com o trailer (Reel) e o carrossel "7 races 2027".' },
+]
+
+const fixes: [string, string, 'alta' | 'normal'][] = [
+  ['Desligar o site antigo antonio-mateus.netlify.app (afirmações falsas: +1000 atletas, campeões nacionais, 6 W/kg, testemunho inventado)', 'Site', 'alta'],
+  ['"Ex-pro cyclist" → "Ex-U23 racer (Spain)" no Instagram', 'Instagram', 'alta'],
+  ['"Ex-pro" → "Ex-U23 racer (Spain)" no TikTok', 'TikTok', 'alta'],
+  ['Site (hero): "Ex-pro racer. Certified coach." → "Raced U23 in Spain. Certified coach."', 'Site', 'alta'],
+  ['TikTok: corrigir "antoniomateu_cc" → "antoniomateus_cc" na bio', 'TikTok', 'alta'],
+  ['Acabar com as capas "Train smarter with ANTONIO MATEUS"', 'Instagram', 'normal'],
+  ['Reduzir "a seguir" de 1.800', 'Instagram', 'normal'],
+  ['Bio IG com CTA claro + oferta grátis ("Free FTP plan 👇") — subir toques no link acima de 3%', 'Instagram', 'normal'],
+  ['Destaques: Results, Packs, Project 25, FAQ', 'Instagram', 'normal'],
+  ['Site: mostrar "from €59"', 'Site', 'normal'],
+  ['Site: secção de resultados com Jacob / Hugo / Igor (com autorização)', 'Site', 'normal'],
+  ['Site: formulário curto', 'Site', 'normal'],
+  ['Strava: títulos e descrições em inglês', 'Strava', 'normal'],
+  ['Comprar microfone de lapela', 'Equipamento', 'normal'],
+  ['Remover do TikTok o vídeo "Come on bike ride with me" (bib branco sem camisola)', 'TikTok', 'normal'],
+]
+
+const launch = ['Trailer Reel (1 jan)', 'Episódio 1 no YouTube (1 jan)', 'Carrossel "7 races 2027" (1 jan)']
+
+export const seedTasks: Task[] = [
+  ...fixes.map(([text, area, priority], i) => ({ id: `fix-${i + 1}`, list: 'fixes' as const, text, area, priority, done: false, order: i })),
+  ...launch.map((text, i) => ({ id: `launch-${i + 1}`, list: 'p25launch' as const, text, area: 'Project 25', done: false, order: i })),
+]
+
+async function seedV3(db: CoachDB) {
+  await db.transaction('rw', [db.products, db.races, db.episodes, db.tasks], async () => {
+    if ((await db.products.count()) === 0) await db.products.bulkPut(seedProducts)
+    if ((await db.races.count()) === 0) await db.races.bulkPut(seedRaces)
+    if ((await db.episodes.count()) === 0) await db.episodes.bulkPut(seedEpisodes)
+    if ((await db.tasks.count()) === 0) await db.tasks.bulkPut(seedTasks)
+  })
 }

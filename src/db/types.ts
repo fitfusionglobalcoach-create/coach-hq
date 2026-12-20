@@ -181,6 +181,8 @@ export interface Athlete {
   contentConsent?: boolean
   /** Meses entre FTP inicial e atual, quando se sabe (para o título do caso) */
   ftpMonths?: number
+  /** Data em que deixou de ser atleta (para o churn) */
+  endDate?: ISODate
 }
 
 export interface Setting {
@@ -325,4 +327,96 @@ export interface Testimonial {
   /** onde pode ser usado: site, instagram, anúncios… */
   scope: string
   createdAt: string
+}
+
+/* ───────────── Fase 3: produtos e finanças ───────────── */
+
+export type ProductKind = 'subscricao' | 'unico' | 'afiliado' | 'futuro'
+export const PRODUCT_KIND_LABEL: Record<ProductKind, string> = {
+  subscricao: 'Subscrição',
+  unico: 'Pagamento único',
+  afiliado: 'Parceria / afiliado',
+  futuro: 'Futuro',
+}
+
+export interface Product {
+  id: string
+  name: string
+  kind: ProductKind
+  price?: number
+  /** "/mês", "/pessoa", "" */
+  unit: string
+  /** Vagas (capacidade); undefined = sem limite */
+  spots?: number
+  description: string
+  /** Pack used by athletes/leads that maps to this product */
+  pack?: Pack
+  order: number
+}
+
+export interface RevenueEntry {
+  id: string
+  date: ISODate
+  productId: string
+  amount: number
+  athleteId?: string
+  note: string
+}
+
+/* ───────────── Fase 3: Project 25 ───────────── */
+
+export interface Race {
+  id: string
+  name: string
+  /** Exact date when known */
+  date?: ISODate
+  /** "2027-05" when only the month is known */
+  month: string
+  place: string
+  target?: boolean
+  note: string
+}
+
+export const EPISODE_STAGES = ['ideia', 'gravacao', 'edicao', 'publicado'] as const
+export type EpisodeStage = (typeof EPISODE_STAGES)[number]
+export const EPISODE_STAGE_LABEL: Record<EpisodeStage, string> = {
+  ideia: 'Ideia',
+  gravacao: 'Gravação',
+  edicao: 'Edição',
+  publicado: 'Publicado',
+}
+
+export interface Episode {
+  id: string
+  number: number
+  title: string
+  stage: EpisodeStage
+  publishDate?: ISODate
+  views?: number
+  notes: string
+}
+
+export interface P25Week {
+  /** Monday of the week */
+  weekStart: ISODate
+  weight?: number
+  ftp?: number
+  hours?: number
+  km?: number
+  notes: string
+}
+
+/* ───────────── Listas de tarefas (correções, lançamento) ───────────── */
+
+export type TaskList = 'fixes' | 'p25launch'
+
+export interface Task {
+  id: string
+  list: TaskList
+  text: string
+  area: string
+  priority?: 'alta' | 'normal'
+  done: boolean
+  doneAt?: string
+  order: number
 }

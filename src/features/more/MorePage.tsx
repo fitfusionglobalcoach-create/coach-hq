@@ -7,9 +7,14 @@ import { toISODate, shortDate } from '../../domain/dates'
 import { Button, Card, PageHeader, SectionTitle } from '../../components/ui'
 import { useToast } from '../../components/toast'
 
-const ROADMAP = [
-  ['Fase 3', 'Produtos, finanças, calculadora do funil, Project 25, correções pendentes'],
-  ['Fase 4', 'App instalável offline, sincronização Supabase, login, deploy'],
+const ROADMAP = [['Fase 4', 'App instalável offline, sincronização Supabase, login, deploy']]
+
+const LINKS: [string, string, string][] = [
+  ['/financas', '€ Finanças', 'Meta do mês, MRR, churn, calculadora do funil'],
+  ['/produtos', '◇ Produtos', 'Escada de preços, vagas, vendidos, receita'],
+  ['/project25', '▲ Project 25', 'Provas 2027, episódios, watts & weight'],
+  ['/correcoes', '✓ Correções pendentes', 'Ex-pro → U23, site antigo, bio, destaques…'],
+  ['/mensagens', '✉ Mensagens prontas', 'Outreach, follow-ups, preço, parcerias · PT/EN'],
 ]
 
 export function MorePage() {
@@ -21,15 +26,19 @@ export function MorePage() {
 
   return (
     <div>
-      <PageHeader title="Mais" sub="Mensagens, backup e próximas fases" />
+      <PageHeader title="Mais" sub="Negócio, Project 25, mensagens e backup" />
       <div className="px-4 pb-10">
-        <Link to="/mensagens" className="mt-4 flex min-h-14 items-center justify-between rounded-2xl border border-line bg-panel px-4 active:bg-panel-2">
-          <span>
-            <span className="block font-semibold">✉ Mensagens prontas</span>
-            <span className="text-sm text-mute">Outreach, follow-ups, preço, parcerias · PT/EN</span>
-          </span>
-          <span className="text-mute">›</span>
-        </Link>
+        <div className="mt-4 space-y-2">
+          {LINKS.map(([to, title, sub]) => (
+            <Link key={to} to={to} className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-2 active:bg-panel-2">
+              <span className="min-w-0">
+                <span className="block font-semibold">{title}</span>
+                <span className="block truncate text-sm text-mute">{sub}</span>
+              </span>
+              <span className="text-mute">›</span>
+            </Link>
+          ))}
+        </div>
         <SectionTitle>Backup</SectionTitle>
         <Card>
           <p className="text-sm text-white/85">
