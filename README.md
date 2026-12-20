@@ -1,6 +1,6 @@
 # Coach HQ
 
-Centro de operações privado do coaching de ciclismo do António Mateus: rotina do dia, leads e follow-up, mensagens prontas. Mais tarde também conteúdo, atletas, produtos, finanças e Project 25.
+Centro de operações privado do coaching de ciclismo do António Mateus: rotina do dia, leads e follow-up, mensagens prontas. Também conteúdo, atletas, produtos, finanças e Project 25.
 
 Web app mobile-first em português de Portugal. Esta app é **separada de qualquer outro projeto**: tem repositório, base de dados, domínio e login próprios.
 
@@ -11,7 +11,7 @@ Web app mobile-first em português de Portugal. Esta app é **separada de qualqu
 | 1 | Hoje · CRM de leads (Kanban, lista, follow-ups D+3/7/14, conversão) · Mensagens PT/EN | ✅ |
 | 2 | Calendário de conteúdo (quotas por pilar, métricas), hooks, guiões · Atletas (checklist semanal, gráfico FTP, testemunhos com autorização) | ✅ |
 | 3 | Produtos (escada de preços, vagas) · Finanças (meta, MRR, churn, calculadora do funil) · Project 25 (provas, episódios, watts & weight) · Correções pendentes | ✅ |
-| 4 | PWA offline instalável · Sincronização Supabase + login · Deploy em `hq.antoniomateus.cc` | — |
+| 4 | PWA offline instalável · Login · Sincronização Supabase (opcional) · Deploy na Netlify | ✅ |
 
 ## Correr localmente
 
@@ -27,7 +27,42 @@ npm run build    # typecheck + build para dist/
 - **Local primeiro (IndexedDB via Dexie).** Tudo fica guardado no aparelho e funciona sem rede.
 - **Seed:** no primeiro arranque a app carrega os dados reais de 20 dez 2026: a rotina diária e semanal, os 7 leads das DMs, as mensagens prontas PT/EN e os atletas Jacob, Hugo e Igor. Os números que não estavam no briefing ficam por preencher.
 - **Backup:** em *Mais → Exportar* descarregas um JSON com tudo, e *Importar* repõe esse JSON. A página *Hoje* avisa quando o último backup tem mais de 7 dias.
-- **Fase 4:** sincronização com um projeto Supabase próprio, com acesso só para o dono (RLS) e login por link mágico.
+- **Sincronização (opcional):** com um projeto Supabase próprio, os dados passam entre aparelhos. Ver abaixo.
+
+## Login
+
+O site inteiro está atrás de uma password, verificada na Netlify por uma *edge function* (`netlify/edge-functions/gate.ts`) antes de servir qualquer ficheiro. Sem sessão nem o código da app é entregue.
+
+- A password é a variável `HQ_PASSWORD` do projeto Netlify (mínimo 12 caracteres). Sem ela, o site responde 503.
+- A sessão é um cookie assinado, `HttpOnly`, válido 400 dias. **Mudar a password termina a sessão em todos os aparelhos.**
+- *Mais → Fechar sessão neste aparelho* apaga o cookie.
+- Os ícones e o `robots.txt` são públicos (o iPhone precisa deles para instalar). Nada mais.
+
+## App instalável e offline
+
+- No iPhone: Safari → Partilhar → *Adicionar ao ecrã principal*. Abre em ecrã inteiro.
+- Depois da primeira visita a app abre sem rede: os ficheiros ficam em cache (service worker) e os dados vivem no aparelho.
+- Quando sai uma versão nova, aparece a barra "Nova versão da app disponível → Atualizar".
+- No iPhone, a app instalada tem cookies próprios: pede a password uma vez depois de instalada.
+
+## Sincronização com Supabase (opcional)
+
+Desligada até configurares. Usa um projeto Supabase **novo e só para isto**.
+
+1. Cria o projeto em supabase.com. Em *SQL Editor* corre `supabase/schema.sql` (uma tabela, RLS: cada utilizador só lê e escreve a sua linha).
+2. *Authentication → Users → Add user*: cria o teu utilizador com o teu email. Depois, em *Authentication → Sign In / Providers*, desliga "Allow new users to sign up".
+3. *Authentication → Emails → Magic Link*: põe `{{ .Token }}` no texto, para o email trazer o código de 6 dígitos (no iPhone, a app instalada não recebe links do email).
+4. *Authentication → URL Configuration*: Site URL = o endereço da app.
+5. Na Netlify, adiciona `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (*Project Settings → API*) e volta a publicar.
+6. Em *Mais → Sincronização*: email → código → Entrar.
+
+Como funciona: os dados todos viajam como um snapshot JSON numa linha. Cada aparelho sabe a última versão que viu e se mudou alguma coisa desde então. Se só um lado mudou, envia ou recebe sozinho (4 s depois de cada alteração, ao abrir a app e ao voltar a ter rede). Se os dois mudaram, pergunta qual das cópias fica. Nunca há escritas silenciosas por cima de outro aparelho.
+
+## Deploy
+
+Projeto Netlify `antoniomateus-hq` (separado de qualquer outro site). Build: `npm run build`, pasta `dist`. As *deploy previews* pedem login da equipa Netlify.
+
+Domínio `hq.antoniomateus.cc`: *Domain management → Add a domain alias*. Se o DNS de `antoniomateus.cc` não estiver na Netlify, cria um registo `CNAME hq → antoniomateus-hq.netlify.app`.
 
 ## Como funciona o follow-up
 
@@ -84,10 +119,13 @@ src/
   domain/       lógica pura e testada: datas, leads/follow-ups/conversão, templates
   components/   UI base (botões ≥44px, sheets, chips), toast, MessageSheet
   features/     today, leads, messages, content, athletes, products, finance, project25, fixes, more
-  integrations/ WhatsApp / Instagram links (TrainingPeaks, Strava, Google Calendar: fases seguintes)
+  integrations/ WhatsApp / Instagram links (Strava e Google Calendar: por ligar)
+  sync/         snapshot, motor de sincronização (testado), cliente Supabase
+netlify/        edge function do login
+supabase/       schema.sql
 tests/          Vitest
 ```
 
 ## Privacidade
 
-`noindex` no HTML, header `X-Robots-Tag` e `robots.txt` a bloquear tudo. Os dados de leads e atletas vivem apenas no aparelho (e, na fase 4, no Supabase privado). Não são enviados para mais lado nenhum.
+`noindex` no HTML, header `X-Robots-Tag` e `robots.txt` a bloquear tudo. Login à porta do site. Os dados de leads e atletas vivem no aparelho e, se ligares a sincronização, no teu Supabase privado. Não são enviados para mais lado nenhum.

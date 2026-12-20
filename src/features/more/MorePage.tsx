@@ -6,8 +6,17 @@ import { downloadJSON, exportBackup, importBackup, parseBackup } from '../../db/
 import { toISODate, shortDate } from '../../domain/dates'
 import { Button, Card, PageHeader, SectionTitle } from '../../components/ui'
 import { useToast } from '../../components/toast'
+import { SyncCard } from './SyncCard'
 
-const ROADMAP = [['Fase 4', 'App instalável offline, sincronização Supabase, login, deploy']]
+const READY: [string, string][] = [
+  ['TrainingPeaks', 'Link por atleta na ficha'],
+  ['WhatsApp', 'Mensagens abrem no wa.me com o texto pronto'],
+  ['Strava', 'Por ligar: importar FTP e treinos'],
+  ['Google Calendar', 'Por ligar: chamadas de quarta e gravações'],
+]
+
+const standalone = () =>
+  window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 const LINKS: [string, string, string][] = [
   ['/financas', '€ Finanças', 'Meta do mês, MRR, churn, calculadora do funil'],
@@ -39,6 +48,9 @@ export function MorePage() {
             </Link>
           ))}
         </div>
+        <SectionTitle>Sincronização</SectionTitle>
+        <SyncCard />
+
         <SectionTitle>Backup</SectionTitle>
         <Card>
           <p className="text-sm text-white/85">
@@ -90,15 +102,34 @@ export function MorePage() {
           />
         </Card>
 
-        <SectionTitle>A seguir</SectionTitle>
-        <div className="space-y-2">
-          {ROADMAP.map(([phase, text]) => (
-            <Card key={phase} className="flex gap-3">
-              <span className="font-display text-lg font-extrabold uppercase text-brand-2">{phase}</span>
-              <span className="text-sm text-white/80">{text}</span>
+        {!standalone() && (
+          <>
+            <SectionTitle>Instalar</SectionTitle>
+            <Card>
+              <p className="text-sm text-white/85">
+                No iPhone: Safari → botão Partilhar → <span className="font-semibold">Adicionar ao ecrã principal</span>.
+                A app abre em ecrã inteiro e funciona sem rede.
+              </p>
             </Card>
+          </>
+        )}
+
+        <SectionTitle>Integrações</SectionTitle>
+        <Card className="divide-y divide-line !py-1">
+          {READY.map(([name, text]) => (
+            <div key={name} className="flex items-center justify-between gap-3 py-3">
+              <span className="font-semibold">{name}</span>
+              <span className="text-right text-sm text-mute">{text}</span>
+            </div>
           ))}
-        </div>
+        </Card>
+
+        <a
+          href="/sair"
+          className="mt-6 flex min-h-11 items-center justify-center rounded-xl border border-line text-[15px] font-semibold text-mute active:bg-panel-2"
+        >
+          Fechar sessão neste aparelho
+        </a>
         <p className="mt-8 text-center text-xs text-mute">Coach HQ · António Mateus · uso privado</p>
       </div>
     </div>
