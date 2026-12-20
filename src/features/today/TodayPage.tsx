@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { db } from '../../db/db'
-import type { RoutineItem } from '../../db/types'
+import { FORMAT_LABEL, STATUS_LABEL, type ContentSlot, type RoutineItem, type WeekCheck } from '../../db/types'
 import { useNow, useTemplateMap } from '../../app/hooks'
 import { daysBetween, isOffTime, nowTime, parseISODate, shortDate, toISODate, weekday, weekdayName } from '../../domain/dates'
 import { dueLeads } from '../../domain/leads'
-import { addExtraTask, bumpOutreach, removeExtraTask, toggleDone } from '../../db/repo'
+import { addExtraTask, bumpOutreach, removeExtraTask, setSlotStatus, setWeekCheck, toggleDone } from '../../db/repo'
+import { weekStart } from '../../domain/content'
 import { Button, Check, Field, inputClass, PageHeader, Sheet } from '../../components/ui'
 import { MessageSheet } from '../../components/MessageSheet'
 import { FollowupList } from '../leads/FollowupList'
@@ -33,6 +34,8 @@ export function TodayPage() {
   const leads = useLiveQuery(() => db.leads.toArray(), [], [])
   const lastBackup = useLiveQuery(async () => (await db.settings.get('lastBackup'))?.value as string | undefined, [])
   const templates = useTemplateMap()
+  const slots = useLiveQuery(() => db.contentSlots.where('date').equals(day).sortBy('time'), [day], [])
+  const scripts = useLiveQuery(() => db.scripts.toArray(), [], [])
   const [adding, setAdding] = useState(false)
   const [outreachOpen, setOutreachOpen] = useState(false)
 
@@ -154,8 +157,18 @@ export function TodayPage() {
                       const id = `${r.id}:${a.id}`
                       return (
                         <div key={a.id} className="flex items-center gap-1">
-                          <Check checked={done.has(id)} onChange={() => toggleDone(day, id)} label={a.name} />
-                          <span className={done.has(id) ? 'text-mute line-through' : ''}>{a.name}</span>
+                          <Check
+                            checked={done.has(id)}
+                            onChange={async () => {
+                              await toggleDone(day, id)
+                              const check: WeekCheck = wd === 0 ? 'analise' : 'rever'
+                              await setWeekCheck(a.id, weekStart(day), check, !done.has(id))
+                            }}
+                            label={a.name}
+                          />
+                          <Link to={`/atletas/${a.id}`} className={done.has(id) ? 'text-mute line-through' : ''}>
+                            {a.name}
+                          </Link>
                           {a.trainingPeaksUrl && (
                             <a href={a.trainingPeaksUrl} target="_blank" rel="noreferrer" className="ml-auto text-sm text-brand-2">
                               TrainingPeaks ↗
@@ -164,6 +177,43 @@ export function TodayPage() {
                         </div>
                       )
                     })}
+                  </div>
+                )}
+
+                {r.kind === 'record' && !isDone && (
+                  <div className="space-y-1.5 border-t border-line px-3 py-2">
+                    {slots.filter((s) => s.platform !== 'tiktok' && (s.status === 'ideia' || s.status === 'guiao')).slice(0, 3).map((s) => (
+                      <SlotLine key={s.id} slot={s} extra={scripts.find((x) => x.id === s.scriptId)?.title} />
+                    ))}
+                    <Link to="/conteudo?v=guioes" className="flex min-h-11 items-center text-sm font-semibold text-brand-2">
+                      Ver guiões →
+                    </Link>
+                  </div>
+                )}
+
+                {r.kind === 'publish' && !isDone && (
+                  <div className="space-y-1.5 border-t border-line px-3 py-2">
+                    {slots.length === 0 && (
+                      <Link to="/conteudo" className="flex min-h-11 items-center text-sm font-semibold text-brand-2">
+                        Sem slots hoje — gerar a semana em Conteúdo →
+                      </Link>
+                    )}
+                    {slots
+                      .filter((s) => s.time >= '12:00')
+                      .map((s) => (
+                        <div key={s.id} className="flex items-center gap-2">
+                          <SlotLine slot={s} />
+                          {s.status !== 'publicado' && (
+                            <Button
+                              variant={s.status === 'agendado' ? 'primary' : 'outline'}
+                              className="!min-h-9 shrink-0 !px-3 !text-sm"
+                              onClick={() => setSlotStatus(s, s.status === 'agendado' ? 'publicado' : 'agendado')}
+                            >
+                              {s.status === 'agendado' ? 'Publicado' : 'Agendar'}
+                            </Button>
+                          )}
+                        </div>
+                      ))}
                   </div>
                 )}
 
@@ -213,6 +263,19 @@ export function TodayPage() {
       />
       <MessageSheet template={outreachOpen ? templates.outreach_open ?? null : null} lang="en" onClose={() => setOutreachOpen(false)} />
     </div>
+  )
+}
+
+function SlotLine({ slot, extra }: { slot: ContentSlot; extra?: string }) {
+  return (
+    <Link to="/conteudo" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm">
+      <span className="w-11 shrink-0 font-semibold tabular-nums text-mute">{slot.time}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {FORMAT_LABEL[slot.format]} {slot.platform === 'tiktok' ? 'TikTok' : slot.platform === 'youtube' ? 'YouTube' : ''} · {slot.title || <em className="text-mute">sem título</em>}
+        {extra && <span className="text-mute"> · {extra}</span>}
+      </span>
+      <span className="shrink-0 text-xs text-mute">{STATUS_LABEL[slot.status]}</span>
+    </Link>
   )
 }
 

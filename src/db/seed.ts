@@ -2,7 +2,7 @@
  * Seed data from the real state of the business on 20 Dec 2026.
  * Only facts given by António are filled in; unknown numbers stay empty.
  */
-import type { Athlete, Lead, MessageTemplate, RoutineItem } from './types'
+import type { Athlete, Hook, Lead, MessageTemplate, Pillar, RoutineItem, Script } from './types'
 import { changeStage, newLead } from '../domain/leads'
 import type { CoachDB } from './db'
 
@@ -13,7 +13,7 @@ const WEEKDAYS = [1, 2, 3, 4, 5]
 
 export const seedRoutine: RoutineItem[] = [
   { id: 'r-0800', time: '08:00', text: 'Rever treinos dos atletas no TrainingPeaks', days: WEEKDAYS, kind: 'athletes' },
-  { id: 'r-0930', time: '09:30', text: 'Treino + gravar 3 clipes', days: WEEKDAYS, hint: 'Ver guiões. Microfone de lapela.' },
+  { id: 'r-0930', time: '09:30', text: 'Treino + gravar 3 clipes', days: WEEKDAYS, kind: 'record', hint: 'Microfone de lapela.' },
   { id: 'r-1200', time: '12:00', text: 'Editar o Reel educativo do dia', days: WEEKDAYS },
   { id: 'r-1300', time: '13:00', text: 'Outreach: 10 DMs personalizadas', days: WEEKDAYS, kind: 'outreach', hint: 'Comentários "stuck", quem gosta dos posts, grupos de ciclismo.' },
   { id: 'r-1400', time: '14:00', text: 'Follow-up: leads com data de hoje', days: WEEKDAYS, kind: 'followups' },
@@ -34,6 +34,7 @@ export const seedAthletes: Athlete[] = [
     targetRace: '',
     ftpStart: 220,
     ftpNow: 300,
+    ftpMonths: 3,
     notes: 'FTP 220 → 300 W em 3 meses. Pedala comigo em Lisboa. Melhor caso de conteúdo (o mais comentado).',
     paymentStatus: 'em_dia',
     active: true,
@@ -232,4 +233,124 @@ export async function seedIfEmpty(db: CoachDB): Promise<boolean> {
     await db.settings.put({ key: 'msgLang', value: 'en' })
   })
   return true
+}
+
+/* ───────────── Fase 2 ───────────── */
+
+const hookList: [string, Pillar][] = [
+  ['Stuck at 250 W? Read this.', 'educativo'],
+  ["You don't need more hours. You need these 3 sessions.", 'educativo'],
+  ["Why your FTP isn't going up (and it's not the hours).", 'educativo'],
+  ['I coach people with a job, a family and a gran fondo.', 'bastidores'],
+  ['If you only have 6 hours a week, do this.', 'educativo'],
+  ["One hard session a week. That's it.", 'educativo'],
+  ["How I'd train for La Marmotte on 8 hours a week.", 'project25'],
+  ["My athlete gained 80 W in 3 months. Here's the plan.", 'resultados'],
+  ["Comment your FTP and hours — I'll tell you what I'd change first.", 'educativo'],
+  ['Winter is where races are won.', 'educativo'],
+  ["Pros do this in winter. You don't.", 'pros'],
+  ['Day 1 of a new block.', 'project25'],
+  ['I broke my own plan.', 'project25'],
+  ['What 7 W/kg actually looks like.', 'pros'],
+]
+
+export const seedHooks: Hook[] = hookList.map(([text, pillar], i) => ({ id: `h-${i + 1}`, text, pillar, uses: 0, order: i }))
+
+const MIC = 'Usar microfone de lapela.'
+
+const scriptList: Omit<Script, 'id' | 'order'>[] = [
+  {
+    title: 'Caso de atleta (antes/depois em watts)',
+    platform: 'IG Reel + TikTok',
+    pillar: 'resultados',
+    onScreen: '[Nome]: [antes] → [depois] W in [N] months',
+    shots: [
+      'Hook a falar para a câmara com o número no ecrã (2 s)',
+      'Gravação de ecrã: gráfico de FTP no TrainingPeaks (antes)',
+      'Pedalar com o atleta / rolo (b-roll, 3 s)',
+      'As 3 mudanças em texto: 1… 2… 3…',
+      'Número final grande + cara do atleta (com autorização)',
+    ],
+    cta: "Comment your FTP and hours — I'll tell you what I'd change first.",
+  },
+  {
+    title: 'Erro comum + correção',
+    platform: 'IG Reel + TikTok',
+    pillar: 'educativo',
+    onScreen: 'Stop doing this ❌ → Do this ✅',
+    shots: ['Mostrar o erro (zona 3 em todos os treinos, sem descanso…)', 'Porque é que trava o FTP (1 frase)', 'A correção, com um exemplo de treino', 'Resultado esperado em 4–6 semanas'],
+    cta: 'Are you making this mistake? Comment YES or NO.',
+  },
+  {
+    title: 'Treino do dia explicado (rolo/estrada)',
+    platform: 'IG Reel + TikTok',
+    pillar: 'educativo',
+    onScreen: "Today's session: [treino] — here's why",
+    shots: ['Plano geral no rolo/estrada + texto com o treino', 'Close no ciclocomputador (watts, cadência)', 'Explicar o objetivo em 1 frase (a pedalar)', 'Fim: como te sentiste / RPE'],
+    cta: "Want the full session? Comment 'SESSION' and I'll send it.",
+  },
+  {
+    title: 'Project 25 — semana X',
+    platform: 'IG Reel + YouTube Short',
+    pillar: 'project25',
+    onScreen: 'Project 25 · Week [X] · [W] W · [kg] kg',
+    shots: ['Balança + número (peso real)', 'Melhor treino da semana (drone DJI Neo 2 se der)', 'Horas e km da semana em texto', 'O que correu mal / o que aprendi', 'Contagem decrescente para a próxima prova'],
+    cta: 'What should I change next week? Comment below.',
+  },
+  {
+    title: 'Análise de profissional',
+    platform: 'IG Reel + TikTok',
+    pillar: 'pros',
+    onScreen: '7.0 W/kg for 40 min — what [pro] does vs what you need',
+    shots: ['Imagem/clip da prova (citar fonte)', 'O número em contexto (W/kg, duração)', 'Tradução para amador: o que isto significa para ti', 'Uma coisa que podes copiar'],
+    cta: 'What would you ask [pro] about training? Comment it.',
+  },
+  {
+    title: 'Pergunta do seguidor',
+    platform: 'IG Reel + TikTok',
+    pillar: 'educativo',
+    onScreen: 'Responder ao comentário de @[user]',
+    shots: ['Comentário em ecrã (função "responder com vídeo")', 'Resposta direta a falar para a câmara', 'Exemplo concreto / treino', 'Convite para mais perguntas'],
+    cta: "Drop your question — I'll answer the best one tomorrow.",
+  },
+  {
+    title: 'Equipamento essencial',
+    platform: 'TikTok + IG Reel',
+    pillar: 'bastidores',
+    onScreen: 'Cyclist essentials 🚴',
+    shots: ['Flat lay do equipamento (top-down)', 'Um item por plano, 1 s cada, com texto', 'O item mais subestimado no fim'],
+    cta: "What's missing from my list? Comment it.",
+    note: 'Formato que fez 1,3K no TikTok.',
+  },
+  {
+    title: 'Falar para a câmara',
+    platform: 'TikTok + IG Reel',
+    pillar: 'educativo',
+    onScreen: '[Hook em texto grande]',
+    shots: ['Plano fixo, olhos na câmara, 1 ideia só', 'Cortes rápidos a cada frase', 'Texto a reforçar a frase-chave'],
+    cta: 'Comment your FTP and hours — I\'ll tell you what I\'d change first.',
+    note: 'Formato do vídeo de 12K no TikTok.',
+  },
+]
+
+export const seedScripts: Script[] = scriptList.map((s, i) => ({ ...s, note: [s.note, MIC].filter(Boolean).join(' '), id: `s-${i + 1}`, order: i }))
+
+export const SEED_VERSION = 2
+
+async function seedV2(db: CoachDB) {
+  await db.transaction('rw', [db.hooks, db.scripts, db.routineItems, db.athletes], async () => {
+    if ((await db.hooks.count()) === 0) await db.hooks.bulkPut(seedHooks)
+    if ((await db.scripts.count()) === 0) await db.scripts.bulkPut(seedScripts)
+    await db.routineItems.update('r-0930', { kind: 'record', hint: 'Microfone de lapela.' })
+    const jacob = await db.athletes.get('a-jacob')
+    if (jacob && jacob.ftpMonths == null) await db.athletes.update('a-jacob', { ftpMonths: 3 })
+  })
+}
+
+/** Seeds a fresh database and upgrades older seeds (e.g. adds hooks/guiões for Fase 2). */
+export async function runSeeds(db: CoachDB): Promise<void> {
+  await seedIfEmpty(db)
+  const v = ((await db.settings.get('seedVersion'))?.value as number) ?? 1
+  if (v < 2) await seedV2(db)
+  await db.settings.put({ key: 'seedVersion', value: SEED_VERSION })
 }

@@ -9,7 +9,7 @@ Web app mobile-first em português de Portugal. Esta app é **separada de qualqu
 | Fase | Conteúdo | Estado |
 |---|---|---|
 | 1 | Hoje · CRM de leads (Kanban, lista, follow-ups D+3/7/14, conversão) · Mensagens PT/EN | ✅ |
-| 2 | Calendário de conteúdo, hooks, guiões · Atletas (FTP, testemunhos) | — |
+| 2 | Calendário de conteúdo (quotas por pilar, métricas), hooks, guiões · Atletas (checklist semanal, gráfico FTP, testemunhos com autorização) | ✅ |
 | 3 | Produtos, finanças, calculadora do funil · Project 25 · Correções pendentes | — |
 | 4 | PWA offline instalável · Sincronização Supabase + login · Deploy em `hq.antoniomateus.cc` | — |
 
@@ -39,6 +39,25 @@ Quando passas um lead para **A pensar**:
 4. Cada mensagem pode ser editada antes de enviar: placeholders como `[tip]` ficam destacados.
 5. Para enviar, há três botões: **Copiar**, **WhatsApp** (abre `wa.me` com o texto) e **Marcar D+N enviado**, que avança para o passo seguinte e regista no histórico.
 
+## Conteúdo
+
+- **Gerar semana** cria o plano padrão:
+  - Reel IG às 18h todos os dias, mais Reel às 12h seg/qua/sex.
+  - Carrosséis à terça (educativo) e à quinta (Project 25).
+  - TikTok às 19h, como repost do Reel das 18h.
+  - Episódio Project 25 no YouTube de 2 em 2 sextas, a partir de 1 jan 2027.
+- Os slots que já existem nunca são substituídos.
+- A quota por pilar conta os Reels e carrosséis do Instagram: Resultados 2, Educativo 3, P25 2, Bastidores 1–2, Pros 1.
+- Ao marcar um slot como **Publicado** podes registar views, comentários, seguidores e DMs. Em *Métricas* vês a média por pilar.
+- Na página Hoje, às 09:30 aparecem os vídeos por gravar e às 17:30 os botões Agendar/Publicado do dia.
+
+## Atletas
+
+- **Checklist semanal:** rever, ajustar, análise de domingo, mensagem. Marcar o atleta às 08:00 (ou na análise de domingo) em *Hoje* marca também a semana.
+- **Testes de FTP:** cada teste tem data e peso. O mais recente passa a ser o FTP atual, e o gráfico mostra a evolução.
+- **Caso de sucesso:** "Criar Reel de resultado" só fica ativo se o atleta autorizar usar o caso em conteúdo.
+- **Testemunhos:** cada um guarda texto, link do vídeo e autorização (data e onde pode ser usado).
+
 ## Estrutura
 
 ```
@@ -47,7 +66,7 @@ src/
   db/           types (modelo de dados), Dexie, seed, backup, repo (escritas)
   domain/       lógica pura e testada: datas, leads/follow-ups/conversão, templates
   components/   UI base (botões ≥44px, sheets, chips), toast, MessageSheet
-  features/     today, leads, messages, more
+  features/     today, leads, messages, content, athletes, more
   integrations/ WhatsApp / Instagram links (TrainingPeaks, Strava, Google Calendar: fases seguintes)
 tests/          Vitest
 ```

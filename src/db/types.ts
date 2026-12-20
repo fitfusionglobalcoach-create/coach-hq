@@ -133,7 +133,7 @@ export interface MessageTemplate {
 }
 
 /** Smart rows in the daily checklist expand into extra content. */
-export type RoutineKind = 'athletes' | 'followups' | 'outreach' | 'publish'
+export type RoutineKind = 'athletes' | 'followups' | 'outreach' | 'publish' | 'record'
 
 export interface RoutineItem {
   id: string
@@ -177,9 +177,152 @@ export interface Athlete {
   active: boolean
   trainingPeaksUrl?: string
   phone?: string
+  /** Autorizou usar os números/caso em conteúdo */
+  contentConsent?: boolean
+  /** Meses entre FTP inicial e atual, quando se sabe (para o título do caso) */
+  ftpMonths?: number
 }
 
 export interface Setting {
   key: string
   value: unknown
+}
+
+/* ───────────── Fase 2: conteúdo ───────────── */
+
+export const PILLARS = ['resultados', 'educativo', 'project25', 'bastidores', 'pros'] as const
+export type Pillar = (typeof PILLARS)[number]
+
+export const PILLAR_LABEL: Record<Pillar, string> = {
+  resultados: 'Resultados de atletas',
+  educativo: 'Educativo com pergunta',
+  project25: 'Project 25',
+  bastidores: 'Bastidores / vida',
+  pros: 'Análise de profissionais',
+}
+
+export const PILLAR_SHORT: Record<Pillar, string> = {
+  resultados: 'Resultados',
+  educativo: 'Educativo',
+  project25: 'P25',
+  bastidores: 'Bastidores',
+  pros: 'Pros',
+}
+
+/** Weekly target per pillar, counted on Instagram pieces (Reels + carrosséis). */
+export const PILLAR_QUOTA: Record<Pillar, [number, number]> = {
+  resultados: [2, 2],
+  educativo: [3, 3],
+  project25: [2, 2],
+  bastidores: [1, 2],
+  pros: [1, 1],
+}
+
+export const PLATFORMS = ['ig', 'tiktok', 'youtube', 'strava'] as const
+export type Platform = (typeof PLATFORMS)[number]
+export const PLATFORM_LABEL: Record<Platform, string> = { ig: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', strava: 'Strava' }
+
+export const FORMATS = ['reel', 'carrossel', 'story', 'video', 'episodio', 'post'] as const
+export type Format = (typeof FORMATS)[number]
+export const FORMAT_LABEL: Record<Format, string> = {
+  reel: 'Reel',
+  carrossel: 'Carrossel',
+  story: 'Story',
+  video: 'Vídeo',
+  episodio: 'Episódio',
+  post: 'Post',
+}
+
+export const SLOT_STATUSES = ['ideia', 'guiao', 'gravado', 'editado', 'agendado', 'publicado'] as const
+export type SlotStatus = (typeof SLOT_STATUSES)[number]
+export const STATUS_LABEL: Record<SlotStatus, string> = {
+  ideia: 'Ideia',
+  guiao: 'Guião',
+  gravado: 'Gravado',
+  editado: 'Editado',
+  agendado: 'Agendado',
+  publicado: 'Publicado',
+}
+
+export interface SlotMetrics {
+  views?: number
+  comments?: number
+  followers?: number
+  dms?: number
+}
+
+export interface ContentSlot {
+  id: string
+  date: ISODate
+  time: string
+  platform: Platform
+  format: Format
+  pillar?: Pillar
+  status: SlotStatus
+  title: string
+  hookId?: string
+  scriptId?: string
+  /** TikTok slot that reposts the IG Reel of the same day */
+  repostOf?: string
+  metrics: SlotMetrics
+  notes: string
+}
+
+export interface Hook {
+  id: string
+  text: string
+  pillar?: Pillar
+  uses: number
+  order: number
+}
+
+export interface Script {
+  id: string
+  title: string
+  platform: string
+  pillar?: Pillar
+  onScreen: string
+  shots: string[]
+  cta: string
+  note?: string
+  order: number
+}
+
+/* ───────────── Fase 2: atletas ───────────── */
+
+export interface FtpTest {
+  id: string
+  athleteId: string
+  date: ISODate
+  ftp: number
+  weight?: number
+}
+
+export const WEEK_CHECKS = ['rever', 'ajustar', 'analise', 'mensagem'] as const
+export type WeekCheck = (typeof WEEK_CHECKS)[number]
+export const WEEK_CHECK_LABEL: Record<WeekCheck, string> = {
+  rever: 'Rever treinos',
+  ajustar: 'Ajustar plano',
+  analise: 'Análise de domingo',
+  mensagem: 'Mensagem',
+}
+
+export interface AthleteWeek {
+  /** `${athleteId}:${weekStart}` */
+  id: string
+  athleteId: string
+  weekStart: ISODate
+  checks: WeekCheck[]
+}
+
+export interface Testimonial {
+  id: string
+  athleteId: string
+  text: string
+  videoUrl?: string
+  authorized: boolean
+  authorizedAt?: ISODate
+  /** onde pode ser usado: site, instagram, anúncios… */
+  scope: string
+  createdAt: string
 }

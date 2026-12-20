@@ -1,5 +1,5 @@
 import { CoachDB } from '../src/db/db'
-import { seedIfEmpty, seedLeads } from '../src/db/seed'
+import { runSeeds, seedIfEmpty, seedLeads } from '../src/db/seed'
 import { exportBackup, importBackup, parseBackup } from '../src/db/backup'
 import { dueLeads } from '../src/domain/leads'
 
@@ -37,5 +37,31 @@ describe('backup', () => {
   })
   it('rejects files that are not backups', () => {
     expect(() => parseBackup('{"hello":1}')).toThrow(/não é um backup/)
+  })
+})
+
+describe('seed upgrade', () => {
+  it('adds hooks and guiões to a database seeded in Fase 1', async () => {
+    const db = freshDB()
+    await seedIfEmpty(db) // what Fase 1 users have
+    await db.routineItems.update('r-0930', { kind: undefined })
+    await runSeeds(db)
+    expect(await db.hooks.count()).toBe(14)
+    expect(await db.scripts.count()).toBe(8)
+    expect((await db.routineItems.get('r-0930'))?.kind).toBe('record')
+    await runSeeds(db) // idempotent
+    expect(await db.hooks.count()).toBe(14)
+  })
+})
+
+describe('generateWeek', () => {
+  it('does not duplicate or overwrite existing slots', async () => {
+    const { generateWeek } = await import('../src/db/repo')
+    const { db } = await import('../src/db/db')
+    expect(await generateWeek('2027-01-04')).toBeGreaterThan(0)
+    const first = (await db.contentSlots.toArray())[0]
+    await db.contentSlots.update(first.id, { title: 'Mine' })
+    expect(await generateWeek('2027-01-04')).toBe(0)
+    expect((await db.contentSlots.get(first.id))?.title).toBe('Mine')
   })
 })

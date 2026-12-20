@@ -10,11 +10,16 @@ import { LeadDetailPage } from '../features/leads/LeadDetailPage'
 import { LeadFormPage } from '../features/leads/LeadFormPage'
 import { MessagesPage } from '../features/messages/MessagesPage'
 import { MorePage } from '../features/more/MorePage'
+import { ContentPage } from '../features/content/ContentPage'
+import { AthletesPage } from '../features/athletes/AthletesPage'
+import { AthleteDetailPage } from '../features/athletes/AthleteDetailPage'
+import { AthleteFormPage } from '../features/athletes/AthleteFormPage'
 
 const TABS = [
   { to: '/', label: 'Hoje', icon: '◉', end: true },
   { to: '/leads', label: 'Leads', icon: '◆', end: false },
-  { to: '/mensagens', label: 'Mensagens', icon: '✉', end: false },
+  { to: '/conteudo', label: 'Conteúdo', icon: '▶', end: false },
+  { to: '/atletas', label: 'Atletas', icon: '⚡', end: false },
   { to: '/mais', label: 'Mais', icon: '≡', end: false },
 ]
 
@@ -40,7 +45,7 @@ function TabBar() {
             </span>
             {t.label}
             {t.to === '/leads' && due > 0 && (
-              <span className="absolute right-[26%] top-1.5 min-w-5 rounded-full bg-bad px-1.5 text-center text-[11px] leading-5 text-white">
+              <span className="absolute right-[22%] top-1.5 min-w-5 rounded-full bg-bad px-1.5 text-center text-[11px] leading-5 text-white">
                 {due}
               </span>
             )}
@@ -53,7 +58,9 @@ function TabBar() {
 
 function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
   return null
 }
 
@@ -68,6 +75,11 @@ export function App() {
         <Route path="/leads/:id" element={<LeadDetailPage />} />
         <Route path="/leads/:id/editar" element={<LeadFormPage />} />
         <Route path="/mensagens" element={<MessagesPage />} />
+        <Route path="/conteudo" element={<ContentPage />} />
+        <Route path="/atletas" element={<AthletesPage />} />
+        <Route path="/atletas/novo" element={<AthleteFormPage />} />
+        <Route path="/atletas/:id" element={<AthleteDetailPage />} />
+        <Route path="/atletas/:id/editar" element={<AthleteFormPage />} />
         <Route path="/mais" element={<MorePage />} />
         <Route path="*" element={<TodayPage />} />
       </Routes>

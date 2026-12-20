@@ -1,3 +1,5 @@
+import type { Athlete, ContentSlot, FtpTest, Hook, Script, Testimonial, WeekCheck } from './types'
+import { buildWeekPlan } from '../domain/content'
 /** Write operations shared by screens. Each one also records history where it matters. */
 import { db } from './db'
 import type { DayLog, ExtraTask, FollowupStep, Lead, LeadEventType, LeadStage } from './types'
@@ -77,4 +79,99 @@ export async function bumpOutreach(date: string, delta: number) {
     const day = await getDay(date)
     await db.dayLogs.put({ ...day, outreachCount: Math.max(0, (day.outreachCount ?? 0) + delta) })
   })
+}
+
+/* ───────────── Fase 2 ───────────── */
+
+
+/** Adds the standard week; slots that already exist (same id) are left untouched. */
+export async function generateWeek(start: string): Promise<number> {
+  const plan = buildWeekPlan(start)
+  return db.transaction('rw', db.contentSlots, async () => {
+    const existing = new Set((await db.contentSlots.bulkGet(plan.map((s) => s.id))).filter(Boolean).map((s) => s!.id))
+    const fresh = plan.filter((s) => !existing.has(s.id))
+    await db.contentSlots.bulkAdd(fresh)
+    return fresh.length
+  })
+}
+
+/** Saving an IG Reel copies title/pillar/hook/status changes to its TikTok repost while that is still untouched. */
+export async function saveSlot(slot: ContentSlot) {
+  await db.transaction('rw', db.contentSlots, async () => {
+    await db.contentSlots.put(slot)
+    const reposts = await db.contentSlots.where('date').equals(slot.date).filter((s) => s.repostOf === slot.id).toArray()
+    for (const r of reposts) {
+      if (r.status === 'publicado') continue
+      await db.contentSlots.put({ ...r, title: r.title || slot.title, pillar: slot.pillar, hookId: slot.hookId, scriptId: slot.scriptId })
+    }
+  })
+}
+
+export async function markHookUsed(hook: Hook) {
+  await db.hooks.update(hook.id, { uses: hook.uses + 1 })
+}
+
+export async function saveHook(hook: Hook) {
+  await db.hooks.put(hook)
+}
+
+export async function saveScript(script: Script) {
+  await db.scripts.put(script)
+}
+
+export async function saveAthlete(a: Athlete) {
+  await db.athletes.put(a)
+}
+
+/** Adding a test also moves the athlete's current FTP (and weight) when it is the latest test. */
+export async function addFtpTest(test: Omit<FtpTest, 'id'>) {
+  await db.transaction('rw', db.ftpTests, db.athletes, async () => {
+    await db.ftpTests.add({ ...test, id: crypto.randomUUID() })
+    const latest = await db.ftpTests.where('athleteId').equals(test.athleteId).sortBy('date')
+    const last = latest.at(-1)
+    const a = await db.athletes.get(test.athleteId)
+    if (a && last) {
+      await db.athletes.put({
+        ...a,
+        ftpStart: a.ftpStart ?? latest[0].ftp,
+        ftpNow: last.ftp,
+        weight: last.weight ?? a.weight,
+      })
+    }
+  })
+}
+
+export async function deleteFtpTest(id: string) {
+  await db.ftpTests.delete(id)
+}
+
+export async function toggleWeekCheck(athleteId: string, weekStart: string, check: WeekCheck) {
+  const id = `${athleteId}:${weekStart}`
+  await db.transaction('rw', db.athleteWeeks, async () => {
+    const w = (await db.athleteWeeks.get(id)) ?? { id, athleteId, weekStart, checks: [] }
+    const checks = w.checks.includes(check) ? w.checks.filter((c) => c !== check) : [...w.checks, check]
+    await db.athleteWeeks.put({ ...w, checks })
+  })
+}
+
+export async function saveTestimonial(t: Testimonial) {
+  await db.testimonials.put(t)
+}
+
+export async function deleteTestimonial(id: string) {
+  await db.testimonials.delete(id)
+}
+
+export async function setWeekCheck(athleteId: string, weekStart: string, check: WeekCheck, on: boolean) {
+  const id = `${athleteId}:${weekStart}`
+  await db.transaction('rw', db.athleteWeeks, async () => {
+    const w = (await db.athleteWeeks.get(id)) ?? { id, athleteId, weekStart, checks: [] }
+    const has = w.checks.includes(check)
+    if (has === on) return
+    await db.athleteWeeks.put({ ...w, checks: on ? [...w.checks, check] : w.checks.filter((c) => c !== check) })
+  })
+}
+
+export async function setSlotStatus(slot: ContentSlot, status: ContentSlot['status']) {
+  await saveSlot({ ...slot, status })
 }

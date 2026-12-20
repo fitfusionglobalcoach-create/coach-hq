@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router'
 import { db } from '../../db/db'
 import { downloadJSON, exportBackup, importBackup, parseBackup } from '../../db/backup'
 import { toISODate, shortDate } from '../../domain/dates'
@@ -7,7 +8,6 @@ import { Button, Card, PageHeader, SectionTitle } from '../../components/ui'
 import { useToast } from '../../components/toast'
 
 const ROADMAP = [
-  ['Fase 2', 'Calendário de conteúdo, hooks, guiões, atletas (FTP, testemunhos)'],
   ['Fase 3', 'Produtos, finanças, calculadora do funil, Project 25, correções pendentes'],
   ['Fase 4', 'App instalável offline, sincronização Supabase, login, deploy'],
 ]
@@ -21,8 +21,15 @@ export function MorePage() {
 
   return (
     <div>
-      <PageHeader title="Mais" sub="Backup e próximas fases" />
+      <PageHeader title="Mais" sub="Mensagens, backup e próximas fases" />
       <div className="px-4 pb-10">
+        <Link to="/mensagens" className="mt-4 flex min-h-14 items-center justify-between rounded-2xl border border-line bg-panel px-4 active:bg-panel-2">
+          <span>
+            <span className="block font-semibold">✉ Mensagens prontas</span>
+            <span className="text-sm text-mute">Outreach, follow-ups, preço, parcerias · PT/EN</span>
+          </span>
+          <span className="text-mute">›</span>
+        </Link>
         <SectionTitle>Backup</SectionTitle>
         <Card>
           <p className="text-sm text-white/85">

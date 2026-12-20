@@ -22,7 +22,9 @@ export function MessageSheet({ template, lang: initialLang, vars = {}, phone, on
   const [lang, setLang] = useState<Lang>(initialLang)
   const [text, setText] = useState('')
 
-  useEffect(() => setLang(initialLang), [initialLang, template])
+  useEffect(() => {
+    setLang(initialLang)
+  }, [initialLang, template])
   useEffect(() => {
     if (template) setText(fillTemplate(lang === 'pt' ? template.pt : template.en, vars))
     // vars is a fresh object each render; template + lang are what change the text
