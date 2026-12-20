@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { askConfirm } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
@@ -206,7 +207,7 @@ function LeadDetail({ lead }: { lead: Lead }) {
           variant="danger"
           className="mt-8 w-full"
           onClick={async () => {
-            if (!confirm(`Apagar ${lead.name}?`)) return
+            if (!(await askConfirm(`Apagar ${lead.name}?`))) return
             await deleteLead(lead.id)
             navigate('/leads', { replace: true })
           }}

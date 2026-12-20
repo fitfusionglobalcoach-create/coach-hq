@@ -48,19 +48,28 @@ export function decide(base: string | null, dirty: boolean, remote: string | nul
 // ---- local state (per device, in localStorage) ----
 
 const KEY = 'hq.sync'
+// Fallback when localStorage is refused (some embedded frames).
+let memory: SyncStore = { base: null, dirtyAt: 0, lastSyncAt: null }
 
 export function loadStore(): SyncStore {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<SyncStore> | null
+    const raw = localStorage.getItem(KEY)
+    if (raw === null) return { ...memory }
+    const s = JSON.parse(raw) as Partial<SyncStore> | null
     return { base: s?.base ?? null, dirtyAt: s?.dirtyAt ?? 0, lastSyncAt: s?.lastSyncAt ?? null }
   } catch {
-    return { base: null, dirtyAt: 0, lastSyncAt: null }
+    return { ...memory }
   }
 }
 
 export function saveStore(patch: Partial<SyncStore>): SyncStore {
   const next = { ...loadStore(), ...patch }
-  localStorage.setItem(KEY, JSON.stringify(next))
+  memory = next
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    /* memory only */
+  }
   return next
 }
 

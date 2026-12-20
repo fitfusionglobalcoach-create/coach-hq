@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { askConfirm, showAlert } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { db } from '../../db/db'
@@ -7,6 +8,7 @@ import { toISODate, shortDate } from '../../domain/dates'
 import { Button, Card, PageHeader, SectionTitle } from '../../components/ui'
 import { useToast } from '../../components/toast'
 import { SyncCard } from './SyncCard'
+import { claudeUse, IS_ARTIFACT } from '../../platform/claude'
 
 const READY: [string, string][] = [
   ['TrainingPeaks', 'Link por atleta na ficha'],
@@ -14,6 +16,17 @@ const READY: [string, string][] = [
   ['Strava', 'Por ligar: importar FTP e treinos'],
   ['Google Calendar', 'Por ligar: chamadas de quarta e gravações'],
 ]
+
+async function saveFile(data: unknown, filename: string): Promise<boolean> {
+  if (!IS_ARTIFACT) {
+    downloadJSON(data, filename)
+    return true
+  }
+  const downloads = await claudeUse()?.('downloads')
+  if (!downloads) throw new Error('Este ecrã não permite descarregar ficheiros.')
+  await downloads.save({ filename, data: JSON.stringify(data, null, 2) })
+  return true
+}
 
 const standalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
@@ -54,7 +67,7 @@ export function MorePage() {
         <SectionTitle>Backup</SectionTitle>
         <Card>
           <p className="text-sm text-white/85">
-            Os dados ficam guardados neste telemóvel. Exporta um backup todas as semanas (guarda no iCloud/Drive).
+            {IS_ARTIFACT ? 'Uma cópia extra fora do Claude, por segurança.' : 'Os dados ficam guardados neste telemóvel.'} Exporta um backup todas as semanas (guarda no iCloud/Drive).
           </p>
           <p className="mt-2 text-sm text-mute">
             Último backup: {lastBackup ? shortDate(toISODate(new Date(lastBackup))) : 'nunca'}
@@ -66,10 +79,15 @@ export function MorePage() {
               disabled={busy}
               onClick={async () => {
                 setBusy(true)
-                const data = await exportBackup(db)
-                downloadJSON(data, `coach-hq-${toISODate()}.json`)
-                setBusy(false)
-                toast('Backup exportado')
+                try {
+                  const data = await exportBackup(db)
+                  await saveFile(data, `coach-hq-${toISODate()}.json`)
+                  toast('Backup exportado')
+                } catch (err) {
+                  void showAlert((err as Error).message)
+                } finally {
+                  setBusy(false)
+                }
               }}
             >
               Exportar
@@ -89,12 +107,12 @@ export function MorePage() {
               if (!file) return
               try {
                 const backup = parseBackup(await file.text())
-                if (!confirm(`Substituir todos os dados pelo backup de ${shortDate(toISODate(new Date(backup.exportedAt)))}?`)) return
+                if (!(await askConfirm(`Substituir todos os dados pelo backup de ${shortDate(toISODate(new Date(backup.exportedAt)))}?`, 'Substituir'))) return
                 setBusy(true)
                 await importBackup(db, backup)
                 toast('Backup importado')
               } catch (err) {
-                alert((err as Error).message)
+                void showAlert((err as Error).message)
               } finally {
                 setBusy(false)
               }
@@ -102,7 +120,7 @@ export function MorePage() {
           />
         </Card>
 
-        {!standalone() && (
+        {!IS_ARTIFACT && !standalone() && (
           <>
             <SectionTitle>Instalar</SectionTitle>
             <Card>
@@ -124,12 +142,14 @@ export function MorePage() {
           ))}
         </Card>
 
+        {!IS_ARTIFACT && (
         <a
           href="/sair"
           className="mt-6 flex min-h-11 items-center justify-center rounded-xl border border-line text-[15px] font-semibold text-mute active:bg-panel-2"
         >
           Fechar sessão neste aparelho
         </a>
+        )}
         <p className="mt-8 text-center text-xs text-mute">Coach HQ · António Mateus · uso privado</p>
       </div>
     </div>

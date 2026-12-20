@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { askConfirm } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import {
@@ -163,7 +164,7 @@ export function SlotSheet({ slot, onClose }: { slot: ContentSlot | null; onClose
           <Button
             variant="danger"
             onClick={async () => {
-              if (!confirm('Apagar este slot?')) return
+              if (!(await askConfirm('Apagar este slot?'))) return
               await db.contentSlots.delete(s.id)
               onClose()
             }}

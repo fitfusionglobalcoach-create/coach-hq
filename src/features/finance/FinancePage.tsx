@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { askConfirm } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
 import { db } from '../../db/db'
@@ -172,7 +173,7 @@ function Month() {
                 </div>
               </div>
               <span className="font-semibold tabular-nums">{euros(e.amount)}</span>
-              <button type="button" aria-label="Apagar entrada" className="min-h-11 min-w-9 text-mute" onClick={() => confirm('Apagar entrada?') && deleteRevenue(e.id)}>
+              <button type="button" aria-label="Apagar entrada" className="min-h-11 min-w-9 text-mute" onClick={async () => (await askConfirm('Apagar entrada?')) && deleteRevenue(e.id)}>
                 ×
               </button>
             </div>

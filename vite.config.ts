@@ -3,11 +3,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // `vite build --mode artifact` (see .env.artifact): the Claude artifact build.
+  const artifact = mode === 'artifact'
+  return {
+  // The artifact is served from its own path: use relative asset URLs.
+  base: artifact ? './' : '/',
+  resolve: artifact ? { alias: { 'virtual:pwa-register/react': '/src/platform/pwa-stub.ts' } } : undefined,
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    !artifact && VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       // The site sits behind a login cookie: fetch the manifest with credentials.
@@ -47,4 +53,5 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
   },
+}
 })

@@ -13,6 +13,16 @@ Web app mobile-first em português de Portugal. Esta app é **separada de qualqu
 | 3 | Produtos (escada de preços, vagas) · Finanças (meta, MRR, churn, calculadora do funil) · Project 25 (provas, episódios, watts & weight) · Correções pendentes | ✅ |
 | 4 | PWA offline instalável · Login · Sincronização Supabase (opcional) · Deploy na Netlify | ✅ |
 
+## Onde corre
+
+A app principal é um **artifact privado no Claude** (`npm run build:artifact` → `dist-artifact/`).
+
+- Os dados ficam no armazenamento privado do artifact (`data/users/<id>/`), visível só para a tua conta. Passam entre telemóvel e computador sozinhos. Usa o mesmo motor de sincronização da versão web: snapshot em JSON, guardado em partes de 60k caracteres (cada documento tem um limite de 256 KiB), com conflitos resolvidos por ti.
+- Dentro do artifact não há service worker, `alert`/`confirm` nem downloads diretos: a app usa diálogos próprios, navegação em memória e a capacidade `downloads` do Claude para o backup.
+- Se o browser bloquear o IndexedDB dentro do artifact, a app trabalha com uma cópia em memória e guarda tudo no Claude.
+
+A versão web (`npm run build`, Netlify, com login e PWA offline) continua no código, mas deixou de ser a principal.
+
 ## Correr localmente
 
 ```bash

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { askConfirm } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
@@ -294,7 +295,7 @@ function TestimonialSheet({ t, onClose, today }: { t: Testimonial | null; onClos
           <Button
             variant="danger"
             onClick={async () => {
-              if (!confirm('Apagar testemunho?')) return
+              if (!(await askConfirm('Apagar testemunho?'))) return
               await deleteTestimonial(cur.id)
               setDraft(null)
               onClose()

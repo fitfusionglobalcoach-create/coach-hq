@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { askConfirm } from '../../components/dialog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
 import { db } from '../../db/db'
@@ -169,7 +170,7 @@ function RaceSheet({ race, onClose }: { race: Race | null; onClose: () => void }
           <Button
             variant="danger"
             onClick={async () => {
-              if (!confirm('Apagar prova?')) return
+              if (!(await askConfirm('Apagar prova?'))) return
               await db.races.delete(r.id)
               onClose()
             }}

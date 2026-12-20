@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { showAlert } from '../../components/dialog'
 import { Button, Card, Field, inputClass } from '../../components/ui'
 import { useToast } from '../../components/toast'
 import { keepCopy, sendCode, signOut, syncNow, useSync, verifyCode } from '../../sync/runner'
@@ -17,7 +18,28 @@ export function SyncCard() {
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  if (!s.configured) {
+  if (s.backend === 'claude') {
+    return (
+      <Card>
+        <p className="text-sm text-white/85">
+          {s.connected ? 'Os dados ficam guardados no teu Claude, privados, e passam entre aparelhos sozinhos.' : 'A ligar ao Claude…'}
+        </p>
+        <p className="mt-1 text-sm text-mute">
+          {s.busy ? 'A guardar…' : `Última sincronização: ${when(s.lastSyncAt)}`}
+          {s.pending && !s.busy && ' · alterações por guardar'}
+        </p>
+        {s.error && <p className="mt-2 text-sm text-bad">{s.error}</p>}
+        {s.conflict && <Conflict busy={s.busy} />}
+        {s.connected && (
+          <Button variant="outline" className="mt-3 w-full" disabled={s.busy} onClick={() => void syncNow()}>
+            Sincronizar agora
+          </Button>
+        )}
+      </Card>
+    )
+  }
+
+  if (!s.backend) {
     return (
       <Card>
         <p className="text-sm text-white/85">Sincronização desligada: os dados vivem só neste aparelho.</p>
@@ -29,14 +51,14 @@ export function SyncCard() {
   }
   if (!s.ready) return <Card><p className="text-sm text-mute">A ligar…</p></Card>
 
-  if (!s.email) {
+  if (!s.connected) {
     const act = async (fn: () => Promise<void>, ok: string) => {
       setBusy(true)
       try {
         await fn()
         toast(ok)
       } catch (e) {
-        alert((e as Error).message)
+        void showAlert((e as Error).message)
       } finally {
         setBusy(false)
       }
@@ -95,21 +117,7 @@ export function SyncCard() {
         {s.pending && !s.busy && ' · alterações por enviar'}
       </p>
       {s.error && <p className="mt-2 text-sm text-bad">Erro: {s.error}</p>}
-      {s.conflict && (
-        <div className="mt-3 rounded-xl border border-warn/50 bg-warn/10 p-3">
-          <p className="text-sm">
-            Este aparelho e a nuvem foram alterados ao mesmo tempo. Qual das cópias fica? A outra é substituída.
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button variant="outline" disabled={s.busy} onClick={() => keepCopy('device')}>
-              Este aparelho
-            </Button>
-            <Button variant="outline" disabled={s.busy} onClick={() => keepCopy('cloud')}>
-              A nuvem
-            </Button>
-          </div>
-        </div>
-      )}
+      {s.conflict && <Conflict busy={s.busy} />}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="primary" disabled={s.busy} onClick={() => void syncNow()}>
           Sincronizar
@@ -119,5 +127,21 @@ export function SyncCard() {
         </Button>
       </div>
     </Card>
+  )
+}
+
+function Conflict({ busy }: { busy: boolean }) {
+  return (
+    <div className="mt-3 rounded-xl border border-warn/50 bg-warn/10 p-3">
+      <p className="text-sm">Este aparelho e a nuvem foram alterados ao mesmo tempo. Qual das cópias fica? A outra é substituída.</p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Button variant="outline" disabled={busy} onClick={() => void keepCopy('device')}>
+          Este aparelho
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => void keepCopy('cloud')}>
+          A nuvem
+        </Button>
+      </div>
+    </div>
   )
 }
